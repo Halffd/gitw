@@ -62,6 +62,26 @@ git override list              # Show all overrides
 git override reset            # Reset overrides
 ```
 
+### Override Exceptions
+
+Override patterns that bypass command substitution:
+
+```bash
+git exceptions add "<regex>"    # Add exception (regex pattern)
+git exceptions remove "<regex>" # Remove exception
+git exceptions list             # List all exceptions
+git exceptions reset            # Reset all exceptions
+```
+
+Example:
+```bash
+git override add checkout stash        # checkout → stash
+git exceptions add 'checkout --theirs' # but --theirs/--ours bypasses override
+git exceptions add 'checkout --ours'
+git checkout HEAD                       # overridden to stash
+git checkout --theirs file.txt          # runs real checkout
+```
+
 ### Custom Messages
 
 ```bash

@@ -287,9 +287,9 @@ int main(int argc, char *argv[]) {
         argv[1] = override_cmd;
     }
     
-    if (in_repo && get_protection_status(repo_path) && is_dangerous_command(effective_cmd, repo_path)) {
-        log_blocked(effective_cmd, repo_path, "protection");
-        show_blocked_message(effective_cmd, "protection");
+    if (in_repo && get_protection_status(repo_path) && is_dangerous_command(argv[1], repo_path)) {
+        log_blocked(argv[1], repo_path, "protection");
+        show_blocked_message(argv[1], "protection");
         return 1;
     }
     

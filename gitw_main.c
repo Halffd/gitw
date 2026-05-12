@@ -40,9 +40,7 @@ const char *strip_patterns[] = {
 // Default blocked commands
 // ============================================================================
 
-const char *default_blocked[] = {
-    "checkout", "reset", "rebase", "switch", "restore", "stash", "clean", NULL
-};
+const char *default_blocked[] = { NULL };
 
 // ============================================================================
 // Utility: ensure directory exists
@@ -285,8 +283,6 @@ void show_protect_help(void) {
     printf("  git viewblocked                - View blocked.log\n");
     printf("  git viewoverriden              - View overriden.log\n");
     printf("  git viewmessages               - View messages\n");
-    printf("\n");
-    printf("DEFAULT BLOCKED: checkout, reset, rebase, switch, restore, stash, clean\n");
     printf("\n");
     printf("CONFIG:\n");
     printf("  Global: ~/.config/gitw/rules\n");

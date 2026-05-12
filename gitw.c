@@ -33,8 +33,9 @@ int main(int argc, char *argv[]) {
                     fprintf(stderr, "❌ Message was only AI attribution\n");
                     free(cleaned);
                     return 1;
+                } else {
+                    free(cleaned);
                 }
-                free(cleaned);
                 break;
             }
         }

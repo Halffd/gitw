@@ -265,6 +265,10 @@ void show_protect_help(void) {
     printf("  git override add <from> <to>   - Replace command\n");
     printf("  git override list              - Show overrides\n");
     printf("  git override reset             - Reset overrides\n");
+    printf("  git exceptions add \"<regex>\"   - Add override bypass pattern\n");
+    printf("  git exceptions remove \"<rx>\"   - Remove exception\n");
+    printf("  git exceptions list            - List exceptions\n");
+    printf("  git exceptions reset           - Reset exceptions\n");
     printf("  git message <cmd> \"<msg>\"     - Set output message\n");
     printf("  git message-append <cmd> \"<msg>\" - Append message to output\n");
     printf("  git message list               - Show messages\n");
@@ -289,6 +293,7 @@ void show_protect_help(void) {
     printf("  Project: .git/gitw.cfg\n");
     printf("  Blocked: ~/.config/gitw/blocked\n");
     printf("  Override: ~/.config/gitw/override\n");
+    printf("  Exceptions: ~/.config/gitw/exceptions\n");
     printf("  Messages: ~/.config/gitw/messages\n");
     printf("  Suffix: ~/.config/gitw/suffix\n");
     printf("  Block message: ~/.config/gitw/block_message\n");

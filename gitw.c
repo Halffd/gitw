@@ -257,38 +257,119 @@ int main(int argc, char *argv[]) {
         return 0;
     }
     
-    if (strcmp(argv[1], "protect") == 0) {
-        if (!in_repo) { fprintf(stderr, "Not in a git repository\n"); return 1; }
-        if (argc < 3) { fprintf(stderr, "Usage: git protect on|off\n"); return 1; }
-        if (strcmp(argv[2], "off") == 0) {
-            set_protection(repo_path, 0);
-            printf("🔓 Protection disabled\n");
-        } else if (strcmp(argv[2], "on") == 0) {
-            set_protection(repo_path, 1);
-            printf("🔒 Protection enabled\n");
+    if (strcmp(argv[1], "exceptions") == 0) {
+        if (argc < 3) {
+            fprintf(stderr, "Usage: git exceptions {add|remove|list|reset} [pattern]\n");
+            return 1;
+        }
+        if (strcmp(argv[2], "add") == 0 && argc >= 4) {
+            add_exception(argv[3]);
+        } else if (strcmp(argv[2], "remove") == 0 && argc >= 4) {
+            remove_exception(argv[3]);
+        } else if (strcmp(argv[2], "list") == 0) {
+            list_exceptions();
+        } else if (strcmp(argv[2], "reset") == 0) {
+            reset_exceptions();
         } else {
-            fprintf(stderr, "Usage: git protect on|off\n");
+            fprintf(stderr, "Usage: git exceptions {add|remove|list|reset} [pattern]\n");
             return 1;
         }
         return 0;
     }
     
-    if (strcmp(argv[1], "stat") == 0) {
-        if (!in_repo) { printf("Not in a git repository\n"); return 0; }
-        printf(get_protection_status(repo_path) ? "🔒 PROTECTED\n" : "🔓 UNPROTECTED\n");
+    if (strcmp(argv[1], "protect") == 0) {
+        if (argc < 3) { fprintf(stderr, "Usage: git protect on|off|toggle [-g]\n"); return 1; }
+
+        int global = 0;
+        int toggle_idx = 2;
+        if (argc > 3 && strcmp(argv[2], "-g") == 0) {
+            global = 1;
+            toggle_idx = 3;
+        } else if (argc > 2 && strcmp(argv[2], "-g") == 0) {
+            global = 1;
+            toggle_idx = 2;
+        }
+
+        char target_path[PATH_MAX];
+        if (global) {
+            const char *home = getenv("HOME");
+            if (!home) home = "/tmp";
+            snprintf(target_path, sizeof(target_path), "%s/.config/gitw/global_protect", home);
+        } else {
+            if (!in_repo) { fprintf(stderr, "Not in a git repository (or use -g for global)\n"); return 1; }
+            snprintf(target_path, sizeof(target_path), "%s/.gitw_protect", repo_path);
+        }
+
+        if (strcmp(argv[toggle_idx], "off") == 0) {
+            FILE *f = fopen(target_path, "w");
+            if (f) { fprintf(f, "0\n"); fclose(f); }
+            printf("🔓 Protection disabled%s\n", global ? " (global)" : "");
+        } else if (strcmp(argv[toggle_idx], "on") == 0) {
+            FILE *f = fopen(target_path, "w");
+            if (f) { fprintf(f, "1\n"); fclose(f); }
+            printf("🔒 Protection enabled%s\n", global ? " (global)" : "");
+        } else if (strcmp(argv[toggle_idx], "toggle") == 0) {
+            int current = 0;
+            FILE *f = fopen(target_path, "r");
+            if (f) { fscanf(f, "%d", &current); fclose(f); }
+            int next = current ? 0 : 1;
+            f = fopen(target_path, "w");
+            if (f) { fprintf(f, "%d\n", next); fclose(f); }
+            printf("🔒 Protection %s\n", next ? "enabled" : "disabled");
+        } else {
+            fprintf(stderr, "Usage: git protect on|off|toggle [-g]\n");
+            return 1;
+        }
         return 0;
+    }
+    
+    int global_protected = 0;
+    int project_protected = 1;
+    const char *home = getenv("HOME");
+    if (!home) home = "/tmp";
+    
+    char global_path[PATH_MAX];
+    snprintf(global_path, sizeof(global_path), "%s/.config/gitw/global_protect", home);
+    FILE *f = fopen(global_path, "r");
+    if (f) { fscanf(f, "%d", &global_protected); fclose(f); }
+    
+    if (in_repo) {
+        char project_path[PATH_MAX];
+        snprintf(project_path, sizeof(project_path), "%s/.gitw_protect", repo_path);
+        f = fopen(project_path, "r");
+        if (f) { fscanf(f, "%d", &project_protected); fclose(f); }
+    }
+    
+    int is_protected = global_protected || project_protected;
+    
+    if (strcmp(argv[1], "stat") == 0) {
+        if (in_repo) {
+            printf("Project: %s  Global: %s  →  %s\n", 
+                   project_protected ? "🔒 ON" : "🔓 OFF", 
+                   global_protected ? "🔒 ON" : "🔓 OFF",
+                   is_protected ? "🔒 PROTECTED" : "🔓 UNPROTECTED");
+        } else {
+            printf("Global: %s  →  %s\n",
+                   global_protected ? "🔒 ON" : "🔓 OFF",
+                   is_protected ? "🔒 PROTECTED" : "🔓 UNPROTECTED");
+        }
+        return 0;
+    }
+    
+    if (!is_protected) {
+        return exec_real_git(argc, argv);
     }
     
     char override_cmd[64];
     const char *effective_cmd = argv[1];
-    if (get_override(argv[1], override_cmd, sizeof(override_cmd))) {
+    if (!is_exception(argc, argv) && get_override(argv[1], override_cmd, sizeof(override_cmd))) {
         printf("↹ Override: git %s → git %s\n", argv[1], override_cmd);
         if (in_repo) log_overriden(argv[1], override_cmd, repo_path);
         effective_cmd = override_cmd;
         argv[1] = override_cmd;
     }
     
-    if (in_repo && get_protection_status(repo_path) && is_dangerous_command(argv[1], repo_path)) {
+    if (in_repo && is_dangerous_command(argv[1], repo_path)) {
         log_blocked(argv[1], repo_path, "protection");
         show_blocked_message(argv[1], "protection");
         return 1;

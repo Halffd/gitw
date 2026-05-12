@@ -58,6 +58,15 @@ typedef struct SuffixNode {
 } SuffixNode;
 
 // ============================================================================
+// Exception Node (override bypass patterns)
+// ============================================================================
+
+typedef struct ExceptionNode {
+    char pattern[128];
+    struct ExceptionNode *next;
+} ExceptionNode;
+
+// ============================================================================
 // Core Functions
 // ============================================================================
 
@@ -113,6 +122,19 @@ int get_override(const char *cmd, char *out, size_t out_size);
 void add_override(const char *from, const char *to);
 void list_overrides(void);
 void reset_overrides(void);
+
+// ============================================================================
+// Exception Management (override bypass patterns)
+// ============================================================================
+
+void load_exceptions(const char *path, ExceptionNode **head);
+void save_exceptions(const char *path, ExceptionNode *head);
+void free_exceptions(ExceptionNode *head);
+int is_exception(int argc, char **argv);
+void add_exception(const char *pattern);
+void remove_exception(const char *pattern);
+void list_exceptions(void);
+void reset_exceptions(void);
 
 // ============================================================================
 // Logging

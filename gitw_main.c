@@ -163,26 +163,59 @@ int find_git_dir(char *buf, size_t bufsize) {
 // ============================================================================
 
 int get_protection_status(const char *repo_path) {
-    char config_path[PATH_MAX];
-    snprintf(config_path, sizeof(config_path), "%s/.gitw_protect", repo_path);
-    
-    FILE *f = fopen(config_path, "r");
-    if (!f) return 1;
-    
-    int protected = 1;
-    fscanf(f, "%d", &protected);
-    fclose(f);
-    return protected;
+char config_path[PATH_MAX];
+snprintf(config_path, sizeof(config_path), "%s/.git/gitw.cfg", repo_path);
+
+FILE *f = fopen(config_path, "r");
+if (!f) return 0;
+
+char line[256];
+int protected = 0;
+while (fgets(line, sizeof(line), f)) {
+line[strcspn(line, "\n")] = '\0';
+if (strncmp(line, "protect:", 8) == 0) {
+protected = atoi(line + 8);
+break;
+}
+}
+fclose(f);
+return protected;
 }
 
 void set_protection(const char *repo_path, int protected) {
-    char config_path[PATH_MAX];
-    snprintf(config_path, sizeof(config_path), "%s/.gitw_protect", repo_path);
-    
-    FILE *f = fopen(config_path, "w");
-    if (!f) return;
-    fprintf(f, "%d\n", protected);
-    fclose(f);
+char config_path[PATH_MAX];
+snprintf(config_path, sizeof(config_path), "%s/.git/gitw.cfg", repo_path);
+
+char tmp_path[PATH_MAX];
+snprintf(tmp_path, sizeof(tmp_path), "%s/.git/gitw.cfg.tmp", repo_path);
+
+char protect_line[64];
+snprintf(protect_line, sizeof(protect_line), "protect:%d", protected);
+
+int found = 0;
+FILE *src = fopen(config_path, "r");
+FILE *dst = fopen(tmp_path, "w");
+
+if (dst) {
+if (src) {
+char line[256];
+while (fgets(line, sizeof(line), src)) {
+line[strcspn(line, "\n")] = '\0';
+if (strncmp(line, "protect:", 8) == 0) {
+fprintf(dst, "%s\n", protect_line);
+found = 1;
+} else {
+fprintf(dst, "%s\n", line);
+}
+}
+fclose(src);
+}
+if (!found) {
+fprintf(dst, "%s\n", protect_line);
+}
+fclose(dst);
+rename(tmp_path, config_path);
+}
 }
 
 // ============================================================================
@@ -191,7 +224,7 @@ void set_protection(const char *repo_path, int protected) {
 
 int exec_real_git(int argc, char **argv) {
     char real_git_path[PATH_MAX];
-    
+
     if (access(REAL_GIT, F_OK) == 0) {
         strcpy(real_git_path, REAL_GIT);
     } else if (access("/usr/bin/git.real.backup", F_OK) == 0) {
@@ -200,14 +233,16 @@ int exec_real_git(int argc, char **argv) {
         fprintf(stderr, "Error: Real git not found. Run 'sudo %s --install'.\n", argv[0]);
         return 1;
     }
-    
+
+    if (!getenv("GITW_PASSTHROUGH")) setenv("GITW_PASSTHROUGH", "1", 1);
+
     char **new_argv = malloc(sizeof(char*) * (argc + 1));
     if (!new_argv) return 1;
-    
+
     new_argv[0] = real_git_path;
     for (int i = 1; i < argc; i++) new_argv[i] = argv[i];
     new_argv[argc] = NULL;
-    
+
     execvp(real_git_path, new_argv);
     perror("execvp failed");
     free(new_argv);

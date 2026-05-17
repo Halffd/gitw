@@ -20,9 +20,9 @@
 // ============================================================================
 
 typedef struct RuleNode {
-    char command[64];
-    int allowed;
-    struct RuleNode *next;
+char command[64];
+int allowed;
+struct RuleNode *next;
 } RuleNode;
 
 // ============================================================================
@@ -30,9 +30,9 @@ typedef struct RuleNode {
 // ============================================================================
 
 typedef struct OverrideNode {
-    char from_cmd[64];
-    char to_cmd[64];
-    struct OverrideNode *next;
+char from_cmd[64];
+char to_cmd[64];
+struct OverrideNode *next;
 } OverrideNode;
 
 // ============================================================================
@@ -40,10 +40,10 @@ typedef struct OverrideNode {
 // ============================================================================
 
 typedef struct MessageNode {
-    char command[64];
-    char message[256];
-    int append;
-    struct MessageNode *next;
+char command[64];
+char message[256];
+int append;
+struct MessageNode *next;
 } MessageNode;
 
 // ============================================================================
@@ -51,10 +51,10 @@ typedef struct MessageNode {
 // ============================================================================
 
 typedef struct SuffixNode {
-    char command[64];
-    char suffix[128];
-    int is_global;
-    struct SuffixNode *next;
+char command[64];
+char suffix[128];
+int is_global;
+struct SuffixNode *next;
 } SuffixNode;
 
 // ============================================================================
@@ -62,8 +62,8 @@ typedef struct SuffixNode {
 // ============================================================================
 
 typedef struct ExceptionNode {
-    char pattern[128];
-    struct ExceptionNode *next;
+char pattern[128];
+struct ExceptionNode *next;
 } ExceptionNode;
 
 // ============================================================================
@@ -82,14 +82,14 @@ char *strip_ai_attribution(const char *message);
 int should_strip_line(const char *line);
 
 // ============================================================================
-// Protection
+// Protection (project: stored in .git/gitw.cfg as protect:0/1)
 // ============================================================================
 
 int get_protection_status(const char *repo_path);
 void set_protection(const char *repo_path, int protected);
 
 // ============================================================================
-// Rule Management
+// Rule Management — Global
 // ============================================================================
 
 void load_rules(const char *path, RuleNode **head);
@@ -99,6 +99,10 @@ int is_command_allowed(const char *cmd);
 void add_rule(const char *cmd, int allowed);
 void list_rules(void);
 void reset_rules(void);
+
+// ============================================================================
+// Rule Management — Project
+// ============================================================================
 
 int is_command_allowed_project(const char *cmd, const char *repo_path);
 void add_project_rule(const char *cmd, int allowed, const char *repo_path);
@@ -112,7 +116,7 @@ void load_blocked_config(RuleNode **head);
 int is_default_blocked(const char *cmd);
 
 // ============================================================================
-// Override Management
+// Override Management — Global
 // ============================================================================
 
 void load_overrides(const char *path, OverrideNode **head);
@@ -124,7 +128,16 @@ void list_overrides(void);
 void reset_overrides(void);
 
 // ============================================================================
-// Exception Management (override bypass patterns)
+// Override Management — Project
+// ============================================================================
+
+int get_override_project(const char *cmd, char *out, size_t out_size, const char *repo_path);
+void add_override_project(const char *from, const char *to, const char *repo_path);
+void list_project_overrides(const char *repo_path);
+void reset_project_overrides(const char *repo_path);
+
+// ============================================================================
+// Exception Management — Global
 // ============================================================================
 
 void load_exceptions(const char *path, ExceptionNode **head);
@@ -135,6 +148,16 @@ void add_exception(const char *pattern);
 void remove_exception(const char *pattern);
 void list_exceptions(void);
 void reset_exceptions(void);
+
+// ============================================================================
+// Exception Management — Project
+// ============================================================================
+
+int is_exception_project(int argc, char **argv, const char *repo_path);
+void add_exception_project(const char *pattern, const char *repo_path);
+void remove_exception_project(const char *pattern, const char *repo_path);
+void list_project_exceptions(const char *repo_path);
+void reset_project_exceptions(const char *repo_path);
 
 // ============================================================================
 // Logging
@@ -184,14 +207,7 @@ void reset_suffixes(void);
 // View Logs
 // ============================================================================
 
-void view_log_file(const char *filename, const char *description);
-
-// ============================================================================
-// Commit Message Stripping
-// ============================================================================
-
-int should_strip_line(const char *line);
-char *strip_ai_attribution(const char *message);
+void view_log_file(const char *filename, const char *description, const char *filter);
 
 // ============================================================================
 // AI Attribution Patterns

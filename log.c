@@ -124,7 +124,7 @@ fprintf(f, "\n=== [%s] git %s ===\n", time_str, cmd);
 
 char diff_cmd[PATH_MAX * 2];
 
-snprintf(diff_cmd, sizeof(diff_cmd), "cd '%s' && git diff --name-only 2>/dev/null", repo_path);
+snprintf(diff_cmd, sizeof(diff_cmd), "cd '%s' && GIT_PAGER=cat git diff --name-only 2>/dev/null", repo_path);
 FILE *diff_pipe = popen(diff_cmd, "r");
 if (diff_pipe) {
 char line[512];
@@ -134,7 +134,7 @@ fprintf(f, "MODIFIED: %s", line);
 pclose(diff_pipe);
 }
 
-snprintf(diff_cmd, sizeof(diff_cmd), "cd '%s' && git diff --staged --name-only 2>/dev/null", repo_path);
+snprintf(diff_cmd, sizeof(diff_cmd), "cd '%s' && GIT_PAGER=cat git diff --staged --name-only 2>/dev/null", repo_path);
 diff_pipe = popen(diff_cmd, "r");
 if (diff_pipe) {
 char line[512];
@@ -144,7 +144,7 @@ fprintf(f, "STAGED: %s", line);
 pclose(diff_pipe);
 }
 
-snprintf(diff_cmd, sizeof(diff_cmd), "cd '%s' && git diff 2>/dev/null", repo_path);
+snprintf(diff_cmd, sizeof(diff_cmd), "cd '%s' && GIT_PAGER=cat git diff 2>/dev/null", repo_path);
 diff_pipe = popen(diff_cmd, "r");
 if (diff_pipe) {
 char line[1024];

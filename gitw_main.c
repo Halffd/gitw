@@ -40,7 +40,21 @@ const char *strip_patterns[] = {
 // Default blocked commands
 // ============================================================================
 
-const char *default_blocked[] = { NULL };
+// The commands gitw blocks when protection is on. This table was `{ NULL }`,
+// i.e. empty, while the README documented checkout/reset/rebase/switch/
+// restore/stash/clean as blocked by default - so "protection enabled" blocked
+// nothing at all. is_dangerous_command() consults this last, after project
+// then global user rules, and returns 1 on a match.
+const char *default_blocked[] = {
+    "checkout",
+    "reset",
+    "rebase",
+    "switch",
+    "restore",
+    "stash",
+    "clean",
+    NULL
+};
 
 // ============================================================================
 // Utility: ensure directory exists
@@ -138,18 +152,41 @@ char *strip_ai_attribution(const char *message) {
 
 int find_git_dir(char *buf, size_t bufsize) {
     if (!getcwd(buf, bufsize)) return 0;
-    
+
     char *p = buf + strlen(buf);
-    
+
     while (1) {
         struct stat st;
         char git_path[PATH_MAX];
         snprintf(git_path, sizeof(git_path), "%s/.git", buf);
-        
+
         if (stat(git_path, &st) == 0) {
-            return 1;
+            // A directory is a normal repo. A regular file is a linked
+            // worktree: .git holds "gitdir: <path>". stat() on the .git
+            // *directory* name succeeds only for the former, so without
+            // this branch every worktree looked like no repo at all and
+            // project rules plus the whole dangerous-command block were
+            // silently skipped - exactly the protection the user asked for.
+            if (S_ISDIR(st.st_mode)) {
+                return 1;
+            }
+            FILE *f = fopen(git_path, "r");
+            if (f) {
+                char line[PATH_MAX];
+                if (fgets(line, sizeof(line), f) &&
+                    strncmp(line, "gitdir:", 7) == 0) {
+                    char *target = line + 7;
+                    while (*target == ' ' || *target == '\t') target++;
+                    target[strcspn(target, "\r\n")] = '\0';
+                    if (*target && stat(target, &st) == 0) {
+                        fclose(f);
+                        return 1;
+                    }
+                }
+                fclose(f);
+            }
         }
-        
+
         while (p > buf && *p != '/') p--;
         if (p == buf) break;
         *p = '\0';
